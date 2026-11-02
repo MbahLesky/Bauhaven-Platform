@@ -1,65 +1,128 @@
-# Bauhaven Platform
+<div align="center">
 
-Shared foundation for the unified Bauhaven ecosystem — architectural documentation, live database schema (`supabase/db.sql`), ordered SQL migrations (`supabase/migrations/0001`–`0037`), and privileged Supabase Edge Functions (`supabase/functions/`).
+  # Bauhaven Platform
+  ### Core Backend Architecture, Migrations & Cloud Functions
 
-All active Bauhaven applications share a single Supabase backend project (`keyaahfksbfigcdbbuda`).
+  <p align="center">
+    <strong>The single source of truth for the Bauhaven Creative Technology cloud infrastructure.</strong><br>
+    Centralized PostgreSQL schema, ordered idempotent SQL migrations, privileged Edge Functions, and Row Level Security (RLS) policies.
+  </p>
 
-## Active Projects (5)
+  <p align="center">
+    <img src="https://img.shields.io/badge/Security-CONFIDENTIAL%20%7C%20INTERNAL%20ONLY-red?style=for-the-badge" alt="Confidential" />
+    <img src="https://img.shields.io/badge/PostgreSQL-15-336791?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+    <img src="https://img.shields.io/badge/Supabase-Core%20Platform-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
+    <img src="https://img.shields.io/badge/Edge%20Functions-Deno%20%2F%20TypeScript-black?style=for-the-badge&logo=deno&logoColor=white" alt="Deno" />
+    <img src="https://img.shields.io/badge/Migrations-0001--0053%20Verified-blue?style=for-the-badge" alt="Migrations" />
+  </p>
+</div>
 
-| Project | Stack | Role |
-|---|---|---|
-| **Bauhaven-Platform** | Supabase (PostgreSQL, Auth, RLS, Edge Functions) + Markdown Docs | Single source of truth for database migrations, Edge Functions, and documentation |
-| **Bauhaven-Admin-Web** | Next.js 16 (App Router, TypeScript, Tailwind v4) | Admin & Staff web console (Programmes/Cohorts, Applications, Enrolment, Tasks, Attendance, Absence Requests, Issue Reports, Assets, Content, People/Roles, and lightweight Finance Income/Expense entry) |
-| **Bauhaven-Academy-Web** | Next.js 16 (App Router, TypeScript, Tailwind v4) | Participant / Learner web portal (Dashboard, Tasks & Submissions, Attendance History, Absence Requests, Issue Reports, Testimony/Feedback, Profile) |
-| **bauhaven_ft** | Flutter (Riverpod, GoRouter, Supabase) | Dedicated Finance Tracker mobile app (full accounting, approvals, budgets, invoices, loans, petty cash, reports). **Protected — do not modify** |
-| **bauhaven-website** | Next.js 16 (App Router) | Public marketing website and admissions intake (`public.applications`, `public.contact_messages`, `public.website_reviews`) |
+---
 
-## Paused Projects (Reference Only)
+> [!CAUTION]
+> **PROPRIETARY & CONFIDENTIAL**: This repository contains internal core infrastructure, security definitions, and privileged serverless functions powering all Bauhaven clients. Access is restricted to authorized platform engineers. **Do not publish or distribute this repository publicly.**
 
-The following repositories are paused (marked with `PAUSED.md`) and kept as reference only:
-- `bauhaven-admin` (Flutter Admin app — superseded by `Bauhaven-Admin-Web`; its backend migrations `0001`–`0032` and Edge Functions now live here in `Bauhaven-Platform/supabase/`)
-- `BauhavenDocs` (Legacy planning documents — consolidated into `Bauhaven-Platform/docs/`)
-- `studio-bauhaven-website` (Standalone Sanity Studio — paused while core platform unifies)
+---
 
-## Repository Structure
+## ⚡ System Architecture
 
-```text
-docs/                         # Platform architecture & feature specifications
-supabase/
-  db.sql                      # Full reference dump of the live unified database schema
-  migrations/                 # Ordered, idempotent SQL migrations (0001 through 0037)
-  functions/                  # Shared Supabase Edge Functions:
-    accept-admin-invitation/  #   Activates a staff member's pending role invitation
-    approve-application/      #   Approves an application, creates enrolment & invites user
-    bootstrap-super-admin/    #   One-time super_admin bootstrap
-    invite-administrator/     #   Invites staff or grants a scoped role assignment
-    notify-task-assignment/   #   Emails participants when a task is assigned
-    resend-invitation/        #   Resends an applicant's invitation email
-  proposed/                   # Reference copies of additive migrations 03–08 (now in migrations/0033–0037)
-  archive-prototype/          # Archived early prototype migrations (001–015) kept for historical reference
+All client applications in the Bauhaven ecosystem — **Bauhaven Admin Web**, **Bauhaven Admin Mobile**, **Bauhaven Hub Mobile**, **Bauhaven Academy Web**, **Bauhaven Finance Tracker**, and the **Public Website** — connect to a single unified backend project:
+
+```
+                                  ┌───────────────────────────┐
+                                  │     bauhaven.com          │
+                                  │  (Admissions Intake)      │
+                                  └─────────────┬─────────────┘
+                                                │ (Public Anon Insert)
+                                                ▼
+┌──────────────────────────┐      ┌───────────────────────────┐      ┌───────────────────────────┐
+│  Bauhaven Admin (Web)    │      │                           │      │  Bauhaven Hub (Mobile)    │
+│  & Admin (Mobile)        │◄────►│   BAUHAVEN CLOUD BACKEND  │◄────►│  & Academy (Web)          │
+│  Staff Operations Console│      │   (PostgreSQL 15 + RLS)   │      │  Participant Portal       │
+└──────────────────────────┘      │                           │      └───────────────────────────┘
+                                  └─────────────┬─────────────┘
+                                                │
+                                                ▼
+                                  ┌───────────────────────────┐
+                                  │  Bauhaven Finance Tracker │
+                                  │  (Mobile Treasury & MoMo) │
+                                  └───────────────────────────┘
 ```
 
-## Migration Sequence (`supabase/migrations/`)
+---
 
-- `0001`–`0008`: Core extensions, RBAC (`profiles`, `roles`, `permissions`, `role_permissions`), catalogue (`offerings`, `cohorts`), admissions (`applications`, `application_reviews`, `application_approvals`), `invitations`, `enrolments`, `audit_logs`.
-- `0009`–`0017`: Governance v2 (`user_role_assignments`, `admin_invitations`, `staff_profiles`, `get_my_active_roles()`, `private.has_permission()`, `public.has_permission_for()`).
-- `0018`–`0019`: Learning (`learning_projects`, `tasks`, `task_assignments`, `submissions`, `feedback`).
-- `0020`–`0024`: Finance schema and RLS (`finance_payment_accounts`, `finance_income`, `finance_expenses`, `finance_expense_categories`, `finance_budgets`, `finance_invoices`, `finance_loans`, `finance_petty_cash_entries`, `finance_transaction_events`, `finance_log_event()`).
-- `0025`–`0032`: Public application tracking-code triggers, admin invite RPCs, participant platform tables (`attendance_sessions`, `attendance_records`, `notifications`, `announcements`, `digital_resources`, `participant_feedback` view), and non-recursive RLS helpers.
-- `0033_attendance_staff_access.sql`: Scoped staff RLS policies for `attendance_sessions` and `attendance_records`.
-- `0034_absence_requests_and_issue_reports.sql`: `absence_requests`, `absence_request_approvals`, and `issue_reports` tables + quorum RLS policies.
-- `0035_assets.sql`: `assets` inventory table + RLS policies.
-- `0036_cms_staff_editing.sql`: Staff `cms.publish` update policies on `page_sections`, `projects`, `testimonials`, and learner policies on `website_reviews`.
-- `0037_admin_account_and_role_management.sql`: Direct account creation (`admin_create_account`) and role assignment revocation (`admin_revoke_role_assignment`).
-- `0038`–`0047`: Role re-alignment, operational grants, FCM device tokens, Super Admin user management, avatars storage bucket, and status history trigger fixes.
-- `0048`–`0051`: Onboarding invitation redemption, Super Admin cascading user deletion RPCs (`admin_delete_user`), and unique user code auto-generation (`BH-YY-XXXX`) on `profiles`.
-- `0052_flexible_attendance_and_recurrence.sql`: Multi-day weekly recurrence patterns (`recurrence_rule`, `days_of_week`, `repeat_until`), audience targeting (`audience_type`), and `attendance_roster`.
-- `0053_link_finance_to_users_and_progress_coverage.sql`: User-linked financial income and participant records (`profile_id`, `enrolment_id`, `period_start`, `period_end`), learner RLS policies, and aggregated `finance_participant_balances` SQL view.
+## 📂 Repository Layout
 
-## Documentation Index (`docs/`)
+```text
+Bauhaven-Platform/
+├── docs/                         # Platform architecture specifications & ADRs
+│   ├── Bauhaven-Database-Schema.md
+│   ├── Bauhaven-Admin-Feature-Spec.md
+│   ├── Bauhaven-Academy-Feature-Spec.md
+│   └── ATTENDANCE_FINANCE_AND_ONBOARDING_UPDATE.md
+└── supabase/
+    ├── config.toml               # Local CLI & Supabase project settings
+    ├── db.sql                    # Full consolidated database reference schema
+    ├── functions/                # Privileged Edge Functions (Deno / TypeScript)
+    │   ├── accept-admin-invitation/
+    │   ├── approve-application/
+    │   ├── bootstrap-super-admin/
+    │   ├── invite-administrator/
+    │   ├── notify-task-assignment/
+    │   └── resend-invitation/
+    └── migrations/               # Ordered, idempotent migration files (0001 -> 0053)
+```
 
-- `Bauhaven-Roadmap-Next-3-Months.md`: Strategic roadmap for subdomains (`bauhaven.com`, `services.`, `academy.`, `hub.`), hybrid JSON course engine, online Hub LMS, and MoMo payment integration.
-- `ATTENDANCE_FINANCE_AND_ONBOARDING_UPDATE.md`: Architecture guide for migrations 0048–0053 (attendance recurrence, user-linked finance, onboarding fixes).
-- `Bauhaven-Admin-Feature-Spec.md`: Operational console specification for Admin & Staff.
-- `Bauhaven-Academy-Feature-Spec.md`: Learner Hub specification and tuition coverage engine.
-- `Bauhaven-Database-Schema.md`: Reference schema and evolution log.
+---
+
+## 📜 Migration Directory (`supabase/migrations/`)
+
+Every change to the schema is tracked via strictly ordered, idempotent SQL migration files:
+
+| Sequence | Domain / Focus | Key Tables & Entities Affected |
+|:---|:---|:---|
+| **`0001`–`0008`** | Core Foundations & Admissions | `profiles`, `roles`, `permissions`, `offerings`, `cohorts`, `applications`, `invitations`, `enrolments`, `audit_logs` |
+| **`0009`–`0017`** | Governance v2 & Permissions | `user_role_assignments`, `admin_invitations`, `staff_profiles`, `private.has_permission()` |
+| **`0018`–`0019`** | Learning & Project Submissions | `learning_projects`, `tasks`, `task_assignments`, `submissions`, `feedback` |
+| **`0020`–`0024`** | Enterprise Finance & Accounts | `finance_payment_accounts`, `finance_income`, `finance_expenses`, `finance_budgets`, `finance_invoices`, `finance_loans`, `finance_petty_cash_entries`, `finance_transaction_events` |
+| **`0025`–`0032`** | Participant Platform | `attendance_sessions`, `attendance_records`, `notifications`, `announcements`, `digital_resources` |
+| **`0033`–`0037`** | Staff Access & Admin Extensions | Absence requests, issue reports, assets inventory, CMS staff publishing policies, direct account creation RPCs |
+| **`0038`–`0047`** | Device Push & User Lifecycles | Push notification device tokens, Super Admin user management RPCs (`admin_delete_user`), avatar storage buckets |
+| **`0048`–`0051`** | Learner Onboarding & Codes | User code auto-generation (`BH-YY-XXXX`), invitation activation hardening |
+| **`0052`** | Flexible Attendance & Recurrence | Recurring weekly sessions, audience targeting, composite unique constraints (`attendance_records_session_profile_unique`) |
+| **`0053`** | User-Linked Finance | Participant fee ledger linking, tuition coverage calculation views (`finance_participant_balances`) |
+
+---
+
+## ⚡ Privileged Edge Functions (`supabase/functions/`)
+
+All operations requiring elevated database access or external transaction dispatch execute within isolated Deno Edge Functions using the server-side `SUPABASE_SERVICE_ROLE_KEY`:
+
+1. **`approve-application`**:
+   - Validates admissions authority.
+   - Generates an active cohort `enrolment` record.
+   - Pre-provisions the participant profile and emails an activation token via Resend.
+2. **`invite-administrator`**:
+   - Grants scoped administrative roles (`programme_coordinator`, `finance_manager`, etc.) to new or existing staff.
+   - Dispatches a secure onboarding invitation email.
+3. **`notify-task-assignment`**:
+   - Triggered upon publishing an assignment brief to alert all enrolled students.
+4. **`resend-invitation`**:
+   - Re-issues an unexpired cryptographic onboarding token to an applicant.
+5. **`bootstrap-super-admin`**:
+   - One-time administrative bootstrap establishing root organization authority.
+
+---
+
+## 🔐 Security Invariants & Compliance
+
+1. **Service-Role Key Containment**: The `SUPABASE_SERVICE_ROLE_KEY` must **NEVER** be committed to this repository, exported to client-side code, or included in client `.env` files. It exists solely in cloud Edge Function secret vaults.
+2. **Mandatory Row Level Security (RLS)**: Every single table in the `public` schema has RLS enabled by default. Reads and writes without explicit policy evaluation are denied automatically by PostgreSQL.
+3. **Audit Trail Invariance**: Financial events, attendance changes after session closure, and role revocations require mandatory reasons and record the actor's immutable ID.
+
+---
+
+<div align="center">
+  <p><sub>Proprietary Cloud Infrastructure of <strong>Bauhaven Creative Technology</strong>.</sub></p>
+  <p><sub>Unauthorized duplication or distribution is strictly prohibited.</sub></p>
+</div>
