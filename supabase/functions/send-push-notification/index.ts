@@ -136,6 +136,20 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  // Fallback: bundled service-account.json if present
+  if (!projectId || !clientEmail || !privateKey) {
+    try {
+      // @ts-ignore dynamic import for optional bundled file
+      const localSa = await import("./service-account.json", { with: { type: "json" } });
+      const saData = localSa.default || localSa;
+      projectId = saData.project_id || projectId;
+      clientEmail = saData.client_email || clientEmail;
+      privateKey = saData.private_key || privateKey;
+    } catch {
+      // Ignored if file does not exist
+    }
+  }
+
   let payload: PushPayload;
   try {
     payload = await req.json();
@@ -234,6 +248,21 @@ Deno.serve(async (req: Request) => {
         title: payload.title,
         body: payload.body,
       },
+      android: {
+        priority: "high",
+        notification: {
+          sound: "default",
+          channel_id: "default_channel",
+        },
+      },
+      apns: {
+        payload: {
+          aps: {
+            sound: "default",
+            badge: 1,
+          },
+        },
+      },
       webpush: {
         notification: {
           icon: defaultIcon,
@@ -265,6 +294,21 @@ Deno.serve(async (req: Request) => {
           notification: {
             title: payload.title,
             body: payload.body,
+          },
+          android: {
+            priority: "high",
+            notification: {
+              sound: "default",
+              channel_id: "default_channel",
+            },
+          },
+          apns: {
+            payload: {
+              aps: {
+                sound: "default",
+                badge: 1,
+              },
+            },
           },
           webpush: {
             notification: {

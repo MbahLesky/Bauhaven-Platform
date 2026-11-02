@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Document Code | `BAU-ROADMAP-2026-Q4` |
-| Version | 1.0 |
-| Date | 29 October 2026 |
+| Version | 1.1 |
+| Date | 2 November 2026 |
 | Target Repositories | `Bauhaven-Platform`, `Bauhaven-Admin-Web`, `Bauhaven-Academy-Web`, `bauhaven-admin`, `bauhaven-hub2`, `bauhaven-website` |
-| Status | Canonical Multi-Domain & LMS Implementation Plan |
+| Status | Canonical Multi-Domain & LMS Implementation Plan (Foundation Complete: FCM Push Live) |
 
 ---
 
