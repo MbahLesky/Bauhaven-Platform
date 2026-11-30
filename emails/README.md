@@ -34,6 +34,7 @@ emails/
 │   └── reset-password.html                # 5. Reset Password
 │
 └── transactional/                         # Transactional (Resend / Edge Functions / API)
+    ├── account-created.html               # Direct Admin Account Creation (Login Credentials)
     ├── new-application.html               # 6a. New Application (Applicant Receipt)
     ├── new-application-staff-alert.html   # 6b. New Application (Staff Alert: To team, BCC bauhaventc)
     ├── application-approved.html          # Admissions Acceptance Notification
@@ -108,6 +109,11 @@ Transactional emails are dispatched via [Resend](https://resend.com) from Supaba
 - **Subject**: `{{update_title}} - Bauhaven Update`
 - **Sender**: `Bauhaven Team <team@bauhaven.com>`
 - **Variables**: `{{name}}`, `{{update_title}}`, `{{update_body}}`, `{{highlights}}`, `{{cta_label}}`, `{{cta_url}}`
+
+### 2.5 Account Created (`emails/transactional/account-created.html`)
+- **Subject**: `Your Bauhaven account has been created`
+- **Sender**: `Bauhaven <team@bauhaven.com>`
+- **Variables**: `{{name}}`, `{{email}}`, `{{password}}`, `{{role_label}}`, `{{portal_url}}`
 
 ---
 
