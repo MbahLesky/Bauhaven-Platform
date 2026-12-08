@@ -243,7 +243,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: enrolments, error: enrolmentsError } = await admin
     .from('enrolments')
-    .select('id, profile_id, profiles(full_name, email)')
+    .select('id, profile_id, profiles!enrolments_profile_id_fkey(full_name, email)')
     .in('id', payload.enrolment_ids);
   if (enrolmentsError) {
     return jsonResponse({ error: `Failed to load assignees: ${enrolmentsError.message}` }, 500);
@@ -288,7 +288,7 @@ Deno.serve(async (req: Request) => {
       .filter((id: string | null): id is string => Boolean(id));
 
     if (recipientIds.length > 0) {
-      await fetch(`${supabaseUrl}/functions/v1/send-push-notification`, {
+      const pushRes = await fetch(`${supabaseUrl}/functions/v1/send-push-notification`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -298,14 +298,20 @@ Deno.serve(async (req: Request) => {
           recipient_ids: recipientIds,
           title: `New Task: ${task.title}`,
           body: `You have been assigned a new task due on ${dueLabel}.`,
-          url: `${portalUrl}/tasks`,
+          url: `${portalUrl.replace(/\/$/, '')}/tasks`,
           type: 'task_assigned',
           data: {
             taskId: payload.task_id,
+            type: 'task_assigned',
           },
         }),
       });
-      pushSent = true;
+      if (pushRes.ok) {
+        pushSent = true;
+      } else {
+        const errBody = await pushRes.text().catch(() => '');
+        console.warn('FCM push delivery failed in notify-task-assignment:', pushRes.status, errBody);
+      }
     }
   } catch (pushErr) {
     console.warn('FCM push delivery error in notify-task-assignment:', pushErr);
