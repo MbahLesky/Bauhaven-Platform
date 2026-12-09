@@ -58,36 +58,19 @@ Deno.serve(async (req: Request) => {
 
   const tokenHash = await sha256Hex(token);
 
-  // 1. Find invitation by token_hash OR plain token
-  let { data: invitation, error: invError } = await admin
+  // 1. Find invitation by its admission code only.
+  //
+  // Security: this endpoint is unauthenticated and returns the applicant's
+  // name and email, so it accepts the admission code only. Application
+  // tracking codes (REF-YYYY-xxxxxx) are guessable reference numbers and are
+  // deliberately not accepted (see activate-participant-account).
+  const { data: invitation, error: invError } = await admin
     .from('invitations')
     .select('*, application:applications(id, applicant_name, full_name, applicant_email, email, tracking_code, offering_id, offerings(title)), enrolment:enrolments(id, cohort_id, cohorts(name), assigned_role)')
-    .or(`token_hash.eq.${tokenHash},token.eq.${token}`)
+    .eq('token_hash', tokenHash)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
-
-  // 2. Fallback: Check if the token was supplied as an application tracking_code
-  if (!invitation) {
-    const { data: appMatch } = await admin
-      .from('applications')
-      .select('id')
-      .eq('tracking_code', token)
-      .maybeSingle();
-
-    if (appMatch?.id) {
-      const { data: invByApp } = await admin
-        .from('invitations')
-        .select('*, application:applications(id, applicant_name, full_name, applicant_email, email, tracking_code, offering_id, offerings(title)), enrolment:enrolments(id, cohort_id, cohorts(name), assigned_role)')
-        .eq('application_id', appMatch.id)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (invByApp) {
-        invitation = invByApp;
-      }
-    }
-  }
 
   if (invError || !invitation) {
     return jsonResponse({ error: 'Invitation not found or invalid.' }, 404);

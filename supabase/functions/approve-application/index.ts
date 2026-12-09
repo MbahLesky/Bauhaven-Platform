@@ -35,6 +35,16 @@ async function sha256Hex(input: string): Promise<string> {
     .join('');
 }
 
+// Unambiguous alphabet (no 0/O/1/I) so codes read cleanly from an email.
+// 32 symbols divides 256 evenly, so `byte % 32` has no modulo bias.
+const ADMISSION_CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+function generateAdmissionCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  const chars = Array.from(bytes, (b) => ADMISSION_CODE_ALPHABET[b % ADMISSION_CODE_ALPHABET.length]).join('');
+  return `BAU-${chars.slice(0, 5)}-${chars.slice(5)}`;
+}
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -402,9 +412,13 @@ Deno.serve(async (req: Request) => {
     });
     activationUrl = `${hubBase}/login`;
   } else {
-    // New applicant: generate clean, human-friendly admission code
-    const randomHex = crypto.randomUUID().replace(/[^a-zA-Z0-9]/g, '').substring(0, 6).toUpperCase();
-    admissionCode = `BAU-${randomHex}`;
+    // New applicant: generate a human-friendly admission code.
+    //
+    // Security: this code is the only credential for the unauthenticated
+    // activation endpoint, so it must not be guessable. 10 characters from a
+    // 32-symbol alphabet (no 0/O/1/I) gives ~1e15 combinations, versus ~1.7e7
+    // for the previous 6 hex characters. Format: BAU-XXXXX-XXXXX.
+    admissionCode = generateAdmissionCode();
     const tokenHash = await sha256Hex(admissionCode);
 
     await admin.from('invitations').insert({
